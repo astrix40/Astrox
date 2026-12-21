@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>STARS SHOP</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0b0d11;
+      --card: #151821;
+      --card-hover: #1c202c;
+      --border: #252a38;
+      --primary: #1a73e8;
+      --primary-hover: #1662c7;
+      --gold: #f5b400;
+      --text: #f3f5f8;
+      --muted: #8b93a7;
+      --success: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 84px; -webkit-tap-highlight-color: transparent; }
+
+    /* Header */
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 16px; background: #0f1218; border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 10;
+    }
+    .brand { font-weight: 700; font-size: 16px; letter-spacing: 0.3px; }
+    .header-right { display: flex; align-items: center; gap: 8px; }
+    .lang-btn {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .balance-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--card); border: 1px solid var(--border);
+      padding: 4px 4px 4px 10px; border-radius: 12px;
+    }
+    .balance-text { display: flex; flex-direction: column; line-height: 1.1; }
+    .balance-label { font-size: 9px; color: var(--muted); text-transform: uppercase; }
+    .balance-val { font-size: 12px; font-weight: 700; }
+    .plus-btn {
+      background: var(--primary); color: #fff; border: none;
+      width: 24px; height: 24px; border-radius: 8px; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Container */
+    .container { padding: 16px; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* Form elements */
+    .label { font-size: 12px; color: var(--muted); margin-bottom: 8px; display: block; }
+    .input-row { display: flex; gap: 8px; margin-bottom: 18px; }
+    .input-box {
+      flex: 1; display: flex; align-items: center; gap: 8px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .input-box input {
+      background: transparent; border: none; outline: none; color: var(--text);
+      font-size: 15px; width: 100%;
+    }
+    .self-btn {
+      background: rgba(26, 115, 232, 0.15); color: #4da3ff;
+      border: 1px solid rgba(26, 115, 232, 0.35);
+      border-radius: 12px; padding: 0 16px; font-weight: 600; font-size: 14px; cursor: pointer;
+    }
+
+    /* Packages */
+    .pkg-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+    .pkg-item {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: 14px; padding: 14px 16px; cursor: pointer; transition: 0.15s;
+    }
+    .pkg-item.selected { border-color: var(--primary); background: rgba(26, 115, 232, 0.1); }
+    .pkg-left { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
+    .pkg-price { font-weight: 600; font-size: 14px; color: var(--muted); }
+    .pkg-item.selected .pkg-price { color: #fff; }
+
+    /* Buttons */
+    .btn-main {
+      width: 100%; padding: 15px; border-radius: 14px; border: none;
+      background: var(--primary); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .btn-main:disabled { background: #262b38; color: #71798d; cursor: not-allowed; }
+    .btn-secondary {
+      width: 100%; padding: 13px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 10px;
+    }
+
+    /* Profile */
+    .profile-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .avatar {
+      width: 48px; height: 48px; border-radius: 50%; background: #34a853;
+      display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px;
+    }
+    .bal-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .bal-big { font-size: 26px; font-weight: 800; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border-top: 1px solid var(--border); padding-top: 12px; text-align: center; }
+    .stat-num { font-size: 16px; font-weight: 700; }
+    .stat-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+
+    /* Payment Modal */
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      z-index: 50; align-items: flex-end;
+    }
+    .modal-bg.active { display: flex; }
+    .modal {
+      width: 100%; background: #12151d; border-radius: 20px 20px 0 0;
+      padding: 18px 16px 24px; border-top: 1px solid var(--border); max-height: 92vh; overflow-y: auto;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .close-btn { background: var(--card); border: none; color: var(--muted); width: 32px; height: 32px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+    .bank-card {
+      background: linear-gradient(135deg, #1b56d6, #0d2f87);
+      border-radius: 16px; padding: 18px; margin-bottom: 12px; position: relative;
+    }
+    .bank-num { font-size: 20px; font-weight: 700; letter-spacing: 1.5px; margin: 18px 0 12px; }
+    .bank-foot { display: flex; justify-content: space-between; align-items: flex-end; }
+    .copy-chip {
+      background: rgba(255,255,255,0.16); color: #fff; border: none;
+      padding: 6px 12px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .sum-box {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px;
+    }
+    .steps-box {
+      background: rgba(245, 180, 0, 0.08); border: 1px solid rgba(245, 180, 0, 0.25);
+      border-radius: 12px; padding: 12px; font-size: 13px; line-height: 1.5; margin-bottom: 14px;
+    }
+    .upload-box {
+      display: block; text-align: center; border: 1.5px dashed var(--border);
+      background: var(--card); border-radius: 12px; padding: 14px; cursor: pointer; margin-bottom: 12px;
+      font-size: 13px; color: var(--muted);
+    }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 68px;
+      background: #11141c; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 8px;
+    }
+    .nav-item {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; color: var(--muted); font-size: 11px; font-weight: 600;
+      border-radius: 12px; cursor: pointer; border: none; background: transparent;
+    }
+    .nav-item.active { color: var(--gold); background: rgba(245, 180, 0, 0.12); }
+    .nav-item[data-tab="profile"].active { color: #4da3ff; background: rgba(26, 115, 232, 0.14); }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="brand">STARS SHOP</div>
+    <div class="header-right">
+      <button class="lang-btn" id="langBtn" onclick="toggleLang()">RU</button>
+      <div class="balance-pill">
+        <div class="balance-text">
+          <span class="balance-label" data-t="balance">БАЛАНС</span>
+          <span class="balance-val"><span id="hdrBalance">0</span> so'm</span>
+        </div>
+        <button class="plus-btn" onclick="openPayModal(15000, 'topup')">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stars Screen -->
+  <div class="container screen active" id="screen-stars">
+    <label class="label" data-t="to_whom">Кому? Telegram username</label>
+    <div class="input-row">
+      <div class="input-box">
+        <span style="color: var(--muted); font-weight: 700;">@</span>
+        <input id="usernameInput" type="text" placeholder="username" oninput="updateBuyBtn()" />
+      </div>
+      <button class="self-btn" onclick="setSelf()" data-t="self">Себе</button>
+    </div>
+
+    <label class="label" data-t="qty_label">Количество Stars 50 – 100 000</label>
+    <div class="input-box" style="margin-bottom: 18px;">
+      <span>⭐</span>
+      <input id="starsQty" type="number" placeholder="Например, 750" oninput="onCustomQty()" />
+    </div>
+
+    <label class="label" data-t="popular_pkgs">Готовые пакеты • самые популярные</label>
+    <div class="pkg-list">
+      <div class="pkg-item selected" data-qty="50" data-price="13000" onclick="selectPkg(this)">
+        <div class="pkg-left"><span>⭐</span> 50 Stars</div>
+        <div class="pkg-price">13 000 so'm</div>
+      </div>
+      <div class="pkg-item" data-qty="100" data-price="25000" onclick="selectPkg(this)">
+        <div class="pkg-left"><span>⭐</span> 100 Stars</div>
+        <div class="pkg-price">25 000 so'm</div>
+      </div>
+      <div class="pkg-item" data-qty="250" data-price="56000" onclick="selectPkg(this)">
+        <div class="pkg-left"><span>⭐</span> 250 Stars</div>
+        <div class="pkg-price">56 000 so'm</div>
+      </div>
+    </div>
+
+    <button class="btn-main" id="buyBtn" onclick="startStarsOrder()" disabled>Введите username</button>
+  </div>
+
+  <!-- Premium Screen -->
+  <div class="container screen" id="screen-premium">
+    <label class="label" data-t="premium_title">Telegram Premium</label>
+    <div class="pkg-list">
+      <div class="pkg-item selected" onclick="openPayModal(185000, 'Premium 3 мес.')">
+        <div class="pkg-left"><span>👑</span> 3 месяца</div>
+        <div class="pkg-price">185 000 so'm</div>
+      </div>
+      <div class="pkg-item" onclick="openPayModal(255000, 'Premium 6 мес.')">
+        <div class="pkg-left"><span>👑</span> 6 месяцев</div>
+        <div class="pkg-price">255 000 so'm</div>
+      </div>
+      <div class="pkg-item" onclick="openPayModal(415000, 'Premium 12 мес.')">
+        <div class="pkg-left"><span>👑</span> 12 месяцев</div>
+        <div class="pkg-price">415 000 so'm</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Screen -->
+  <div class="container screen" id="screen-profile">
+    <div class="profile-head">
+      <div class="avatar" id="profAvatar">U</div>
+      <div>
+        <div id="profName" style="font-weight: 700; font-size: 16px;">User</div>
+        <div id="profUser" style="color: var(--muted); font-size: 13px;">@username</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="bal-row">
+        <div>
+          <div class="label" style="margin-bottom: 2px;" data-t="balance">БАЛАНС</div>
+          <div class="bal-big">0 so'm</div>
+        </div>
+        <button class="btn-main" style="width: auto; padding: 10px 16px;" onclick="openPayModal(15000, 'topup')" data-t="topup">+ Пополнить</button>
+      </div>
+      <div class="stats">
+        <div><div class="stat-num">0</div><div class="stat-lbl" data-t="orders">ЗАКАЗОВ</div></div>
+        <div><div class="stat-num">0</div><div class="stat-lbl" data-t="paid">ОПЛАЧЕНО</div></div>
+        <div><div class="stat-num">0</div><div class="stat-lbl" data-t="refs">РЕФЕРАЛОВ</div></div>
+      </div>
+    </div>
+
+    <div class="card" style="text-align: center; padding: 28px 16px;">
+      <div style="font-size: 32px; margin-bottom: 8px;">🛍️</div>
+      <div style="font-weight: 700; margin-bottom: 4px;" data-t="no_orders">Заказов пока нет</div>
+      <div style="color: var(--muted); font-size: 13px; margin-bottom: 14px;" data-t="first_buy">Сделайте первую покупку</div>
+      <button class="btn-main" style="width: auto; padding: 10px 22px;" onclick="switchTab('stars')" data-t="buy_stars">Купить Stars</button>
+    </div>
+  </div>
+
+  <!-- Payment Modal -->
+  <div class="modal-bg" id="payModal">
+    <div class="modal">
+      <div class="modal-head">
+        <div style="font-weight: 700; font-size: 16px;">UZCARD / HUMO</div>
+        <button class="close-btn" onclick="closePayModal()">×</button>
+      </div>
+
+      <div class="bank-card">
+        <div style="display:flex; justify-content:space-between; font-size:12px; opacity:0.9;">
+          <span>UZCARD / HUMO</span><span>UZCARD</span>
+        </div>
+        <div class="bank-num" id="cardNumber">5614 6818 1340 6968</div>
+        <div class="bank-foot">
+          <div>
+            <div style="font-size: 10px; opacity: 0.75;">ВЛАДЕЛЕЦ КАРТЫ</div>
+            <div style="font-weight: 700; font-size: 14px;">T.D.</div>
+          </div>
+          <button class="copy-chip" onclick="copyText('5614681813406968')">Копия</button>
+        </div>
+      </div>
+
+      <div class="sum-box">
+        <div>
+          <div style="font-size: 11px; color: var(--muted);">Сумма к оплате</div>
+          <div style="font-size: 18px; font-weight: 800;" id="payAmountText">13 000 so'm</div>
+        </div>
+        <button class="copy-chip" style="background: rgba(26,115,232,0.2); color:#4da3ff;" onclick="copyPayAmount()">Копия</button>
+      </div>
+
+      <div class="steps-box">
+        1️⃣ Переведите на карту ровно <b id="payStepAmt">13 000 so'm</b>.<br>
+        2️⃣ Прикрепите фото чека (скриншот) здесь.<br>
+        3️⃣ Админ проверит и зачислит на баланс.
+      </div>
+
+      <label class="upload-box" for="receiptFile">
+        <span id="uploadLabel">📎 Выбрать фото чека</span>
+        <input type="file" id="receiptFile" accept="image/*" style="display:none;" onchange="onFilePicked(this)" />
+      </label>
+
+      <button class="btn-main" id="sendCheckBtn" onclick="submitOrder()" disabled>Отправить чек</button>
+      <button class="btn-secondary" onclick="closePayModal()">← Назад</button>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav">
+    <button class="nav-item active" data-tab="stars" onclick="switchTab('stars')">
+      <span style="font-size:18px;">⭐</span><span>Stars</span>
+    </button>
+    <button class="nav-item" data-tab="premium" onclick="switchTab('premium')">
+      <span style="font-size:18px;">👑</span><span>Premium</span>
+    </button>
+    <button class="nav-item" data-tab="profile" onclick="switchTab('profile')">
+      <span style="font-size:18px;">👤</span><span data-t="profile">Профиль</span>
+    </button>
+  </div>
+
+  <script>
+    const tg = window.Telegram ? window.Telegram.WebApp : null;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    let lang = 'RU';
+    let selectedQty = 50;
+    let selectedPrice = 13000;
+    let currentPayAmount = 13000;
+    let currentItem = '50 Stars';
+
+    const dict = {
+      RU: {
+        balance: 'БАЛАНС', to_whom: 'Кому? Telegram username', self: 'Себе',
+        qty_label: 'Количество Stars 50 – 100 000', popular_pkgs: 'Готовые пакеты • самые популярные',
+        premium_title: 'Telegram Premium', topup: '+ Пополнить', orders: 'ЗАКАЗОВ',
+        paid: 'ОПЛАЧЕНО', refs: 'РЕФЕРАЛОВ', no_orders: 'Заказов пока нет',
+        first_buy: 'Сделайте первую покупку', buy_stars: 'Купить Stars', profile: 'Профиль',
+        enter_user: 'Введите username', buy: 'Купить'
+      },
+      UZ: {
+        balance: 'BALANS', to_whom: 'Kimga? Telegram username', self: 'O‘zimga',
+        qty_label: 'Stars soni 50 – 100 000', popular_pkgs: 'Tayyor paketlar • eng mashhurlari',
+        premium_title: 'Telegram Premium', topup: '+ To‘ldirish', orders: 'BUYURTMALAR',
+        paid: 'TO‘LANGAN', refs: 'REFERALLAR', no_orders: 'Hozircha buyurtmalar yo‘q',
+        first_buy: 'Birinchi xaridni amalga oshiring', buy_stars: 'Stars sotib olish', profile: 'Profil',
+        enter_user: 'Username kiriting', buy: 'Sotib olish'
+      }
+    };
+
+    // Init Telegram user
+    const user = tg?.initDataUnsafe?.user;
+    if (user) {
+      document.getElementById('profName').textContent = user.first_name || 'User';
+      document.getElementById('profAvatar').textContent = (user.first_name || 'U')[0].toUpperCase();
+      if (user.username) {
+        document.getElementById('profUser').textContent = '@' + user.username;
+      }
+    }
+
+    function toggleLang() {
+      lang = lang === 'RU' ? 'UZ' : 'RU';
+      document.getElementById('langBtn').textContent = lang;
+      document.querySelectorAll('[data-t]').forEach(el => {
+        const key = el.getAttribute('data-t');
+        if (dict[lang][key]) el.textContent = dict[lang][key];
+      });
+      updateBuyBtn();
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + tab).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    }
+
+    function setSelf() {
+      const u = tg?.initDataUnsafe?.user?.username || 'orinbaevnursultan';
+      document.getElementById('usernameInput').value = u;
+      updateBuyBtn();
+    }
+
+    function selectPkg(el) {
+      document.querySelectorAll('#screen-stars .pkg-item').forEach(i => i.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedQty = Number(el.dataset.qty);
+      selectedPrice = Number(el.dataset.price);
+      document.getElementById('starsQty').value = selectedQty;
+      updateBuyBtn();
+    }
+
+    function onCustomQty() {
+      const q = Number(document.getElementById('starsQty').value);
+      document.querySelectorAll('#screen-stars .pkg-item').forEach(i => i.classList.remove('selected'));
+      if (q >= 50) {
+        selectedQty = q;
+        selectedPrice = Math.round(q * 250);
+      }
+      updateBuyBtn();
+    }
+
+    function fmt(n) { return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + " so'm"; }
+
+    function updateBuyBtn() {
+      const u = document.getElementById('usernameInput').value.trim();
+      const btn = document.getElementById('buyBtn');
+      if (!u) {
+        btn.disabled = true;
+        btn.textContent = dict[lang].enter_user;
+      } else {
+        btn.disabled = false;
+        btn.textContent = `${dict[lang].buy} — ${fmt(selectedPrice)}`;
+      }
+    }
+
+    function startStarsOrder() {
+      openPayModal(selectedPrice, `${selectedQty} Stars для @${document.getElementById('usernameInput').value.trim()}`);
+    }
+
+    function openPayModal(amount, item) {
+      // Уникальный хвостик для точного определения перевода (например +1..+99)
+      const offset = Math.floor(Math.random() * 89) + 10;
+      currentPayAmount = amount + offset;
+      currentItem = item;
+      document.getElementById('payAmountText').textContent = fmt(currentPayAmount);
+      document.getElementById('payStepAmt').textContent = fmt(currentPayAmount);
+      document.getElementById('payModal').classList.add('active');
+    }
+
+    function closePayModal() {
+      document.getElementById('payModal').classList.remove('active');
+    }
+
+    function copyText(txt) {
+      navigator.clipboard?.writeText(txt);
+      if (tg) tg.showAlert('Скопировано!');
+    }
+
+    function copyPayAmount() {
+      copyText(String(currentPayAmount));
+    }
+
+    function onFilePicked(input) {
+      if (input.files && input.files[0]) {
+        document.getElementById('uploadLabel').textContent = '✅ Чек выбран: ' + input.files[0].name;
+        document.getElementById('sendCheckBtn').disabled = false;
+      }
+    }
+
+    function submitOrder() {
+      const payload = {
+        action: 'new_order',
+        item: currentItem,
+        amount: currentPayAmount,
+        username: document.getElementById('usernameInput').value.trim()
+      };
+      if (tg) {
+        tg.sendData(JSON.stringify(payload));
+        tg.close();
+      } else {
+        alert('Зак
